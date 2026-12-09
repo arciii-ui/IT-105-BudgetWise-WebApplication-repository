@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BudgetWise Tracker - Student Finance Management</title>
+    <meta name="description" content="BudgetWise is a free student finance tracker to manage daily expenses, income, category budget limits, and financial analytics with cloud sync.">
+    <meta name="keywords" content="BudgetWise, student budget tracker, expense tracker, student finance management, allowance tracker, personal finance web app">
+    <meta name="robots" content="index, follow">
+    <meta name="google-site-verification" content="-C5UCdBoabRN22og_SLYZOpLxGuTFsSdrQw0IdWWkSY" />
+    <meta name="theme-color" content="#065f46">
+    <link rel="canonical" href="https://budgetwise-student-tracker.netlify.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://budgetwise-student-tracker.netlify.app/">
+    <meta property="og:title" content="BudgetWise Tracker - Student Finance Management">
+    <meta property="og:description" content="Track student income, daily expenses, category budget ceilings, and AI financial insights from any device.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="BudgetWise Tracker - Student Finance Management">
+    <meta name="twitter:description" content="Free student finance tracker for managing expenses, income, and budget limits with cloud sync.">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "BudgetWise Tracker",
+      "url": "https://budgetwise-student-tracker.netlify.app/",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "All",
+      "description": "Student finance management web app for tracking income, expenses, category budget limits, and monthly spending insights.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "PHP"
+      }
+    }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('budgetwise_prefs');
+          if (!raw) return;
+          var p = JSON.parse(raw);
+          if (p && p.theme === 'dark') document.documentElement.classList.add('dark');
+          if (p && p.fontSize) document.documentElement.setAttribute('data-font-size', p.fontSize);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row">
+
+<!-- =========================================================================
+     USER ACCOUNT OVERLAY (LOGIN / REGISTER PER USER)
+     ========================================================================= -->
+<div id="authScreen" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 md:p-8 border border-slate-200">
+        <div class="flex items-center space-x-3 mb-6">
+            <div class="bg-emerald-800 text-white p-3 rounded-xl">
+                <i class="fa-solid fa-wallet text-xl"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-xl text-slate-800">BudgetWise</h1>
+                <p class="text-xs text-emerald-600 font-semibold">Student Finance Management</p>
+            </div>
+        </div>
+        <p class="text-xs text-slate-500 mb-5 leading-relaxed">Track daily student expenses, allowance &amp; income, category budget limits, and spending trends synced securely to the cloud.</p>
+
+        <!-- Auth Mode Switcher -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mb-5">
+            <button type="button" id="tabLoginBtn" onclick="switchAuthMode('LOGIN')" class="py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-emerald-800 transition">Sign In</button>
+            <button type="button" id="tabRegisterBtn" onclick="switchAuthMode('REGISTER')" class="py-2 text-xs font-bold rounded-lg text-slate-500 transition">Create Account</button>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+            <div id="registerNameField" class="hidden">
+                <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Full Name / Student Name</label>
+                <input type="text" id="authName" placeholder="e.g., Juan Dela Cruz" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Email Address</label>
+                <input type="email" id="authEmail" required autocomplete="email" placeholder="student@school.edu.ph" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Password</label>
+                <input type="password" id="authPassword" required minlength="6" autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                <p id="passwordHint" class="text-[11px] text-slate-400 mt-1 hidden">Use at least 6 characters.</p>
+            </div>
+            <p id="authErrorMsg" class="text-xs text-rose-600 font-semibold hidden"></p>
+            <p id="authSuccessMsg" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 font-medium hidden"></p>
+            <button type="submit" id="authSubmitBtn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-3 rounded-xl font-bold text-sm shadow transition">
+                Sign In to Account
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================================
+     DESKTOP SIDEBAR NAVIGATION (>= 1024px)
+     ========================================================================= -->
+<aside class="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:sticky lg:top-0 lg:h-screen bg-white border-r border-slate-200 p-6 flex-shrink-0 z-30">
+    <div>
+        <!-- Desktop Brand Header -->
+        <div class="flex items-center space-x-3 mb-6">
+            <div class="bg-[#0B6B4F] text-white p-2.5 rounded-xl font-bold flex-shrink-0">
+                <i class="fa-solid fa-wallet text-xl"></i>
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-bold text-lg leading-tight text-slate-800 truncate">BudgetWise</h1>
+                <p class="text-xs text-emerald-600 font-medium truncate">Student Finance Tracker</p>
+            </div>
+        </div>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="flex flex-col space-y-1.5" aria-label="Primary sidebar navigation">
+            <button type="button" onclick="switchTab('home')" data-nav-tab="home" id="nav-home" class="sidebar-nav-btn flex items-center space-x-3 text-[#0B6B4F] bg-emerald-50 p-3 rounded-xl w-full transition">
+                <i class="fa-solid fa-house text-base w-5 text-center"></i>
+                <span class="text-sm font-semibold truncate">Home</span>
+            </button>
+
+            <button type="button" onclick="switchTab('planner')" data-nav-tab="planner" id="nav-planner" class="sidebar-nav-btn flex items-center justify-between text-slate-500 hover:text-[#0B6B4F] p-3 rounded-xl hover:bg-slate-100 w-full transition">
+                <span class="flex items-center space-x-3 min-w-0">
+                    <span class="relative inline-flex w-5 justify-center">
+                        <i class="fa-solid fa-sliders text-base"></i>
+                        <span class="planner-alert-dot hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+                    </span>
+                    <span class="text-sm font-semibold truncate">Planner</span>
+                </span>
+            </button>
+
+            <button type="button" onclick="switchTab('add')" data-nav-tab="add" id="nav-add" class="sidebar-nav-btn flex items-center space-x-3 text-slate-500 hover:text-[#0B6B4F] p-3 rounded-xl hover:bg-slate-100 w-full transition">
+                <i class="fa-solid fa-circle-plus text-base w-5 text-center"></i>
+                <span class="text-sm font-semibold truncate">Add Entry</span>
+            </button>
+
+            <button type="button" onclick="switchTab('transactions')" data-nav-tab="transactions" id="nav-transactions" class="sidebar-nav-btn flex items-center space-x-3 text-slate-500 hover:text-[#0B6B4F] p-3 rounded-xl hover:bg-slate-100 w-full transition">
+                <i class="fa-solid fa-receipt text-base w-5 text-center"></i>
+                <span class="text-sm font-semibold truncate">Transactions</span>
+            </button>
+
+            <button type="button" onclick="switchTab('analytics')" data-nav-tab="analytics" id="nav-analytics" class="sidebar-nav-btn flex items-center space-x-3 text-slate-500 hover:text-[#0B6B4F] p-3 rounded-xl hover:bg-slate-100 w-full transition">
+                <i class="fa-solid fa-chart-pie text-base w-5 text-center"></i>
+                <span class="text-sm font-semibold truncate">Analytics</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Desktop Active User Card -> Opens Profile & Settings -->
+    <div class="pt-4 border-t border-slate-200">
+        <button type="button" id="desktopProfileBtn" onclick="switchTab('profile')" data-nav-tab="profile" class="sidebar-nav-btn w-full flex items-center justify-between bg-slate-50 hover:bg-emerald-50 p-3 rounded-xl border border-slate-200 transition text-left">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div id="sidebarUserAvatar" class="w-9 h-9 rounded-full bg-[#0B6B4F] text-white font-bold text-xs flex items-center justify-center overflow-hidden flex-shrink-0">SU</div>
+                <div class="min-w-0 flex-1">
+                    <p id="sidebarUserName" class="text-xs font-bold text-slate-800 truncate">Student User</p>
+                    <p id="sidebarUserEmail" class="text-[10px] text-slate-400 truncate">student@school.edu</p>
+                </div>
+            </div>
+            <i class="fa-solid fa-gear text-slate-400 text-xs flex-shrink-0 ml-1"></i>
+        </button>
+    </div>
+</aside>
+
+<!-- =========================================================================
+     MOBILE & TABLET BOTTOM NAVIGATION (< 1024px, 5 EQUAL SLOTS + RAISED ADD)
+     ========================================================================= -->
+<nav id="mobileBottomNav" aria-label="Mobile bottom navigation" class="lg:hidden bg-white border-t border-slate-200 fixed bottom-0 left-0 right-0 z-40 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+    <div class="bottom-nav-grid">
+        <button type="button" onclick="switchTab('home')" data-nav-tab="home" class="bottom-nav-item text-[#0B6B4F] transition">
+            <i class="fa-solid fa-house bottom-nav-icon"></i>
+            <span class="bottom-nav-label font-semibold">Home</span>
+        </button>
+
+        <button type="button" onclick="switchTab('planner')" data-nav-tab="planner" class="bottom-nav-item text-slate-400 hover:text-[#0B6B4F] transition">
+            <span class="relative inline-flex">
+                <i class="fa-solid fa-sliders bottom-nav-icon"></i>
+                <span class="planner-alert-dot hidden absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+            </span>
+            <span class="bottom-nav-label font-semibold">Planner</span>
+        </button>
+
+        <button type="button" onclick="switchTab('add')" data-nav-tab="add" class="bottom-nav-item text-slate-500 hover:text-[#0B6B4F] transition">
+            <span id="mobileAddCenterCircle" class="bottom-nav-center-btn">
+                <i class="fa-solid fa-plus text-lg"></i>
+            </span>
+            <span class="bottom-nav-label font-bold text-[#0B6B4F]">Add Entry</span>
+        </button>
+
+        <button type="button" onclick="switchTab('transactions')" data-nav-tab="transactions" class="bottom-nav-item text-slate-400 hover:text-[#0B6B4F] transition">
+            <i class="fa-solid fa-receipt bottom-nav-icon"></i>
+            <span class="bottom-nav-label font-semibold">Transactions</span>
+        </button>
+
+        <button type="button" onclick="switchTab('analytics')" data-nav-tab="analytics" class="bottom-nav-item text-slate-400 hover:text-[#0B6B4F] transition">
+            <i class="fa-solid fa-chart-pie bottom-nav-icon"></i>
+            <span class="bottom-nav-label font-semibold">Analytics</span>
+        </button>
+    </div>
+</nav>
+
+<!-- =========================================================================
+     MAIN CONTENT AREA
+     ========================================================================= -->
+<div class="flex-grow flex flex-col min-h-screen min-w-0 overflow-x-hidden">
+    <!-- Top App Bar (Profile button at top-right on mobile/tablet; NO Sign Out in header) -->
+    <header class="bg-[#0B6B4F] text-white shadow-md py-3.5 px-4 sm:px-6 sticky top-0 z-30 flex justify-between items-center gap-2 lg:bg-white lg:text-slate-800 lg:shadow-none lg:border-b lg:border-slate-200">
+        <div class="flex items-center space-x-2.5 lg:hidden min-w-0">
+            <div class="bg-white text-[#0B6B4F] p-2 rounded-lg font-bold flex-shrink-0">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-bold text-base sm:text-lg leading-tight truncate">BudgetWise</h1>
+                <p id="mobileUserLabel" class="text-xs text-emerald-200 truncate">Student Finance</p>
+            </div>
+        </div>
+
+        <div class="hidden lg:block min-w-0">
+            <h2 class="text-xl font-bold text-slate-800 truncate" id="pageTitle">Dashboard Overview</h2>
+        </div>
+
+        <div class="flex items-center space-x-2 flex-shrink-0">
+            <span id="cloudSyncBadge" class="hidden sm:inline-flex items-center space-x-1.5 text-xs bg-emerald-900/60 lg:bg-slate-100 lg:text-slate-600 px-3 py-1.5 rounded-full text-emerald-100 font-semibold whitespace-nowrap">
+                <i class="fa-solid fa-cloud text-emerald-300 lg:text-emerald-600"></i>
+                <span>Cloud Sync</span>
+            </span>
+            <span id="currentDateHeader" class="hidden sm:inline-block text-xs bg-emerald-700 lg:bg-emerald-100 lg:text-emerald-800 px-3 py-1.5 rounded-full text-emerald-100 font-semibold whitespace-nowrap"></span>
+            <!-- Mobile & Tablet Top-Right Profile Button (Replaces Sign Out) -->
+            <button type="button" id="headerProfileBtn" onclick="switchTab('profile')" title="Profile & Settings" aria-label="Open Profile and Settings" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-xs overflow-hidden transition flex-shrink-0">
+                <span id="headerProfileAvatar" class="w-full h-full flex items-center justify-center">
+                    <i class="fa-solid fa-user text-sm"></i>
+                </span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8 min-w-0">
+
+        <!-- TAB 1: HOME DASHBOARD -->
+        <section id="tab-home" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div id="homeBalanceCard" class="lg:col-span-2 bg-gradient-to-br from-[#0B6B4F] to-emerald-900 text-white p-6 md:p-8 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-between transition-colors">
+                    <div class="absolute right-[-20px] bottom-[-20px] opacity-10 text-9xl pointer-events-none">
+                        <i class="fa-solid fa-peso-sign"></i>
+                    </div>
+                    <div class="relative z-10">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <p id="homeBalanceLabel" class="text-emerald-200 text-sm font-medium">Remaining Balance</p>
+                                <span id="homeBalanceModePill" class="text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full text-white/90">All Time</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <div id="homeMonthSelectorWrap" class="hidden relative inline-flex items-center">
+                                    <label for="homeMonthSelect" class="sr-only">Home balance month</label>
+                                    <select id="homeMonthSelect" onchange="handleHomeMonthChange(this.value)" class="month-select appearance-none bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-xs rounded-lg pl-2.5 pr-7 py-1 cursor-pointer focus:outline-none">
+                                    </select>
+                                    <i class="fa-solid fa-caret-down text-white/80 text-[10px] pointer-events-none absolute right-2"></i>
+                                </div>
+                                <button type="button" id="homeToggleBalanceEye" onclick="toggleShowBalanceSetting()" title="Show or hide balance" aria-label="Show or hide balance" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+                                    <i id="homeBalanceEyeIcon" class="fa-solid fa-eye text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-baseline gap-3 mt-2">
+                            <h2 id="displayBalance" class="text-3xl md:text-5xl font-extrabold tabular-nums">₱0.00</h2>
+                            <span id="homeBalanceStatusBadge" class="hidden text-xs font-bold px-3 py-1 rounded-full"></span>
+                            <span id="homeOverspentBadge" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-white/20 text-white tabular-nums"></span>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 grid grid-cols-2 gap-4 mt-8 pt-4 border-t border-white/20">
+                        <div>
+                            <p class="text-xs md:text-sm text-white/80 flex items-center">
+                                <i class="fa-solid fa-arrow-down text-emerald-300 mr-1.5"></i>
+                                <span id="homeIncomeLabel">Total Income</span>
+                            </p>
+                            <p id="displayIncome" class="text-lg md:text-2xl font-bold mt-1 tabular-nums">₱0.00</p>
+                        </div>
+                        <div>
+                            <p class="text-xs md:text-sm text-white/80 flex items-center">
+                                <i class="fa-solid fa-arrow-up text-rose-300 mr-1.5"></i>
+                                <span id="homeExpensesLabel">Total Expenses</span>
+                            </p>
+                            <p id="displayExpenses" class="text-lg md:text-2xl font-bold mt-1 tabular-nums">₱0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-center space-y-4">
+                    <h3 class="font-bold text-slate-700 text-sm md:text-base">Quick Operations</h3>
+                    <button onclick="switchTab('add')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-medium shadow transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-circle-plus"></i>
+                        <span>Add Transaction</span>
+                    </button>
+                    <button onclick="switchTab('planner')" class="w-full bg-white hover:bg-slate-50 text-emerald-800 border border-emerald-200 py-3 px-4 rounded-xl font-medium shadow-sm transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Adjust Budget Limits</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 md:px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                    <h3 class="font-bold text-slate-800 text-base">Recent Transactions</h3>
+                    <button type="button" onclick="switchTab('transactions')" class="text-xs md:text-sm text-[#0B6B4F] hover:text-emerald-800 font-semibold hover:underline flex items-center gap-1 transition">
+                        <span>View All Transactions</span>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                </div>
+                <div id="recentTransactionsList">
+                    <p class="text-xs text-slate-400 text-center py-8">No transactions recorded yet.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: BUDGET PLANNER (PER-MONTH PLANNED VS ACTUAL + LIMIT ALERTS + CUSTOM CATEGORIES) -->
+        <section id="tab-planner" class="tab-content hidden space-y-5">
+            <!-- Planner Month + Year Selector & Optional All Time Toggle -->
+            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-base">Monthly Budget Plan</h3>
+                    <p id="plannerPeriodSubtitle" class="text-xs text-slate-400 mt-0.5">Track monthly spending limits and alerts</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <div id="plannerMonthControls" class="flex items-center gap-1.5">
+                        <button type="button" id="plannerPrevMonthBtn" onclick="shiftPlannerMonth(-1)" title="Previous month" aria-label="Previous month" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 hover:text-[#0B6B4F] flex items-center justify-center transition">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <div class="relative inline-flex items-center">
+                            <label for="plannerMonthSelect" class="sr-only">Select planner month and year</label>
+                            <select id="plannerMonthSelect" onchange="handlePlannerMonthChange(this.value)" class="month-select appearance-none bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-[#0B6B4F] font-bold text-sm rounded-xl pl-3.5 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/30 transition">
+                            </select>
+                            <i class="fa-solid fa-caret-down text-[#0B6B4F] text-xs pointer-events-none absolute right-3"></i>
+                        </div>
+                        <button type="button" id="plannerNextMonthBtn" onclick="shiftPlannerMonth(1)" title="Next month" aria-label="Next month" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 hover:text-[#0B6B4F] flex items-center justify-center transition">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+                    <button type="button" id="plannerAllTimeBtn" onclick="togglePlannerAllTime()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 font-bold text-xs transition">
+                        All Time
+                    </button>
+                </div>
+            </div>
+
+            <!-- Planner Monthly Summary Strip (Non-Negative Balance Responsive) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Planned Budget</p>
+                    <p id="plannerSummaryPlanned" class="text-xl font-extrabold text-slate-800 tabular-nums mt-1">₱0.00</p>
+                </div>
+                <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Actual Spent</p>
+                    <p id="plannerSummarySpent" class="text-xl font-extrabold text-rose-600 tabular-nums mt-1">₱0.00</p>
+                </div>
+                <div id="plannerBalanceCard" class="bg-gradient-to-br from-[#0B6B4F] to-emerald-900 text-white p-4 md:p-5 rounded-2xl shadow-sm transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] uppercase tracking-wider font-semibold text-white/80">Remaining Balance</p>
+                        <span id="plannerBalanceStatusBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white"></span>
+                    </div>
+                    <div class="flex flex-wrap items-baseline gap-2 mt-1">
+                        <p id="plannerSummaryRemaining" class="text-xl font-extrabold tabular-nums">₱0.00</p>
+                        <span id="plannerOverspentBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white tabular-nums"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty Month Plan Banner (Shown when selected month has no plan yet) -->
+            <div id="plannerEmptyPlanBanner" class="hidden bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-dashed border-emerald-300 text-center">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-calendar-plus text-2xl"></i>
+                </div>
+                <h4 id="plannerEmptyPlanTitle" class="font-bold text-slate-800 text-base">No budget plan for this month yet</h4>
+                <p id="plannerEmptyPlanSubtitle" class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Set category limits for this month or copy your previous month's plan in one click.</p>
+                <div class="mt-5 flex items-center justify-center gap-3 flex-wrap">
+                    <button type="button" id="copyPrevPlanBtn" onclick="copyPreviousMonthPlan()" class="hidden bg-[#0B6B4F] hover:bg-emerald-900 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition inline-flex items-center gap-2">
+                        <i class="fa-solid fa-copy"></i>
+                        <span id="copyPrevPlanLabel">Copy Previous Month's Plan</span>
+                    </button>
+                    <button type="button" onclick="startFreshMonthPlan()" class="bg-emerald-50 hover:bg-emerald-100 text-[#0B6B4F] border border-emerald-200 px-5 py-2.5 rounded-xl font-bold text-xs transition inline-flex items-center gap-2">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Set Limits for This Month</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Planned Limits Form + Planned vs Actual Usage -->
+            <div id="plannerPlanGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-start justify-between gap-3 mb-1">
+                        <div>
+                            <h3 id="plannerLimitsHeading" class="font-bold text-slate-800">Set Category Limits</h3>
+                            <p id="plannerLimitsHint" class="text-xs text-slate-400 mt-0.5">Configure spending ceilings per expense category.</p>
+                        </div>
+                        <button type="button" onclick="openCategoryModal('EXPENSE', 'planner')" class="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-[#0B6B4F] border border-emerald-200 px-3 py-1.5 rounded-xl transition flex-shrink-0">
+                            <i class="fa-solid fa-plus text-[10px]"></i>
+                            <span>Add Category</span>
+                        </button>
+                    </div>
+                    <div id="categoryBudgetForm" class="space-y-3 mt-5"></div>
+                    <p id="plannerSaveMsg" class="text-xs font-semibold text-emerald-600 mt-4 hidden"></p>
+                    <button type="button" id="saveBudgetsBtn" onclick="saveCategoryBudgets()" class="w-full mt-5 bg-[#0B6B4F] hover:bg-emerald-900 text-white py-3 rounded-xl font-semibold text-sm transition">
+                        Save Budget Limits
+                    </button>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h3 class="font-bold text-slate-800">Planned vs. Actual Usage</h3>
+                        <span id="plannerCappedCountBadge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200"></span>
+                    </div>
+                    <div id="budgetProgressList" class="space-y-5"></div>
+                </div>
+            </div>
+
+            <!-- Custom Categories Manager (Separate Expense & Income Lists) -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base">Manage Categories</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Create, edit, or delete your own Expense and Income categories with custom icons and colors.</p>
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <div class="inline-flex bg-slate-100 p-1 rounded-xl" role="group" aria-label="Category type filter">
+                            <button type="button" id="plannerCatTabExpense" onclick="switchPlannerCategoryTab('EXPENSE')" class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-white shadow-sm text-[#0B6B4F] transition">Expense</button>
+                            <button type="button" id="plannerCatTabIncome" onclick="switchPlannerCategoryTab('INCOME')" class="px-3.5 py-1.5 text-xs font-bold rounded-lg text-slate-500 transition">Income</button>
+                        </div>
+                        <button type="button" onclick="openCategoryModal(plannerCategoryTab, 'planner')" class="inline-flex items-center gap-1.5 text-xs font-bold bg-[#0B6B4F] hover:bg-emerald-900 text-white px-3.5 py-2 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-plus text-[10px]"></i>
+                            <span>New Category</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="plannerCategoryManagerList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: ADD TRANSACTION -->
+        <section id="tab-add" class="tab-content hidden max-w-2xl mx-auto">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 text-lg mb-6">New Transaction Record</h3>
+
+                <form id="transactionForm" onsubmit="handleTransactionSubmit(event)" class="space-y-5">
+                    <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="typeExpenseBtn" onclick="setTransactionType('EXPENSE')" class="py-2.5 text-sm font-semibold rounded-lg bg-white shadow-sm text-emerald-800 transition">Expense</button>
+                        <button type="button" id="typeIncomeBtn" onclick="setTransactionType('INCOME')" class="py-2.5 text-sm font-semibold rounded-lg text-slate-500 transition">Income</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Amount (₱)</label>
+                            <input type="number" step="0.01" min="0.01" id="txAmount" required placeholder="0.00" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 font-bold text-lg">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="txCategory" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Category</label>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="openCategoryModal(currentTxType, 'add')" class="text-[11px] font-bold text-[#0B6B4F] hover:text-emerald-800 inline-flex items-center gap-1 transition">
+                                        <i class="fa-solid fa-plus text-[9px]"></i>
+                                        <span>New</span>
+                                    </button>
+                                    <span class="text-slate-300">|</span>
+                                    <button type="button" onclick="openCategoryManagerFromEntry(currentTxType)" class="text-[11px] font-semibold text-slate-500 hover:text-[#0B6B4F] transition">
+                                        Manage
+                                    </button>
+                                </div>
+                            </div>
+                            <select id="txCategory" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 bg-white"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Date</label>
+                            <input type="date" id="txDate" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Description / Notes</label>
+                            <input type="text" id="txDesc" placeholder="e.g., Campus Lunch, Jeepney fare, Notebook" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="txSubmitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl font-bold shadow-md transition">
+                        Save Transaction Record
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 4: REDESIGNED TRANSACTIONS (MATCHES ANALYTICS STYLE + DONUT CHART + LIST) -->
+        <section id="tab-transactions" class="tab-content hidden space-y-5">
+            <!-- Top Control Bar (Matches Analytics: Income/Expense Toggle + Month Selector + Search) -->
+            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <!-- Left: Income / Expense Toggle -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl" role="group" aria-label="Transactions type toggle">
+                        <button type="button" id="txTypeExpenseBtn" onclick="setTxTypeFilter('EXPENSE')" class="px-4 py-2 text-xs md:text-sm font-bold rounded-lg bg-white shadow-sm text-rose-600 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-up text-[11px]"></i>
+                            <span>Expense</span>
+                        </button>
+                        <button type="button" id="txTypeIncomeBtn" onclick="setTxTypeFilter('INCOME')" class="px-4 py-2 text-xs md:text-sm font-bold rounded-lg text-slate-500 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-down text-[11px]"></i>
+                            <span>Income</span>
+                        </button>
+                    </div>
+
+                    <!-- Right: Month/Year Selector (Prev/Next + Dropdown) & Search Button -->
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="txPrevMonthBtn" onclick="shiftTransactionsMonth(-1)" title="Previous month" aria-label="Previous month" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 hover:text-[#0B6B4F] flex items-center justify-center transition">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <div class="relative inline-flex items-center">
+                            <label for="txMonthSelect" class="sr-only">Select month and year</label>
+                            <select id="txMonthSelect" onchange="handleMonthChange(this.value)" class="month-select appearance-none bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-[#0B6B4F] font-bold text-sm rounded-xl pl-3.5 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/30 transition">
+                            </select>
+                            <i class="fa-solid fa-caret-down text-[#0B6B4F] text-xs pointer-events-none absolute right-3"></i>
+                        </div>
+                        <button type="button" id="txNextMonthBtn" onclick="shiftTransactionsMonth(1)" title="Next month" aria-label="Next month" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 hover:text-[#0B6B4F] flex items-center justify-center transition">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                        <button type="button" id="txSearchToggleBtn" onclick="toggleTransactionSearch()" title="Search transactions" aria-label="Search transactions" aria-expanded="false" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-500 hover:text-[#0B6B4F] flex items-center justify-center transition ml-1">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapsible Search Bar -->
+                <div id="txSearchBar" class="hidden pt-1">
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 pointer-events-none"></i>
+                        <input type="text" id="txSearchInput" oninput="handleTxSearchInput(this.value)" placeholder="Search by category, note, or date..." class="w-full pl-9 pr-9 py-2 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:bg-white focus:border-emerald-600 text-sm text-slate-700 placeholder:text-slate-400">
+                        <button type="button" id="txSearchClearBtn" onclick="clearTxSearch()" aria-label="Clear search" class="hidden absolute right-2.5 w-6 h-6 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 flex items-center justify-center transition">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Breakdown Donut Chart Card (Distinct Chart Style from Analytics) -->
+            <div class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h3 id="txDonutTitle" class="font-bold text-slate-800 text-base">Expense Category Breakdown</h3>
+                        <p id="txDonutSubtitle" class="text-xs text-slate-400 mt-0.5">Distribution for the selected month</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs tabular-nums">
+                        <div>
+                            <span class="text-slate-400 font-medium">Expenses:</span>
+                            <span id="monthExpensesTotal" class="font-extrabold text-rose-600 ml-1">₱0.00</span>
+                        </div>
+                        <span class="text-slate-200">|</span>
+                        <div>
+                            <span class="text-slate-400 font-medium">Income:</span>
+                            <span id="monthIncomeTotal" class="font-extrabold text-emerald-700 ml-1">₱0.00</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="txDonutChartContainer"></div>
+            </div>
+
+            <!-- Date-Grouped Transactions List Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 md:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                    <h3 id="txListHeading" class="font-bold text-slate-800 text-base">Expense Transactions</h3>
+                    <span id="txResultCount" class="text-xs font-semibold text-slate-400">0 transactions</span>
+                </div>
+                <div id="transactionsListContainer"></div>
+            </div>
+        </section>
+
+        <!-- TAB 5: ANALYTICS (INCOME & EXPENSE DUAL CHARTS + STATS + AI ANALYZER) -->
+        <section id="tab-analytics" class="tab-content hidden space-y-5">
+            <!-- Unified Top Control Bar: Income/Expense Toggle + Month/Year Selector -->
+            <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <!-- Left: Strict Income / Expense Toggle -->
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl" role="group" aria-label="Analytics transaction type">
+                    <button type="button" id="analyticsTypeExpenseBtn" onclick="setAnalyticsType('EXPENSE')" class="px-4 py-2 text-xs md:text-sm font-bold rounded-lg bg-white shadow-sm text-rose-600 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up text-[11px]"></i>
+                        <span>Expense</span>
+                    </button>
+                    <button type="button" id="analyticsTypeIncomeBtn" onclick="setAnalyticsType('INCOME')" class="px-4 py-2 text-xs md:text-sm font-bold rounded-lg text-slate-500 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-down text-[11px]"></i>
+                        <span>Income</span>
+                    </button>
+                </div>
+
+                <!-- Right: Month + Year Selector with Prev / Next Arrows -->
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="analyticsPrevMonthBtn" onclick="shiftAnalyticsMonth(-1)" title="Previous month" aria-label="Previous month" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 hover:text-[#0B6B4F] flex items-center justify-center transition">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <div class="relative inline-flex items-center">
+                        <label for="analyticsMonthSelect" class="sr-only">Select analytics month and year</label>
+                        <select id="analyticsMonthSelect" onchange="handleAnalyticsMonthChange(this.value)" class="month-select appearance-none bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-[#0B6B4F] font-bold text-sm rounded-xl pl-3.5 pr-8 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-600/30 transition">
+                        </select>
+                        <i class="fa-solid fa-caret-down text-[#0B6B4F] text-xs pointer-events-none absolute right-3"></i>
+                    </div>
+                    <button type="button" id="analyticsNextMonthBtn" onclick="shiftAnalyticsMonth(1)" title="Next month" aria-label="Next month" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-200 text-slate-600 hover:text-[#0B6B4F] flex items-center justify-center transition">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selected Month Overview Strip (Income, Expense, Net Balance) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-down text-emerald-600"></i>
+                        <span>Total Income</span>
+                    </p>
+                    <p id="analyticsTotalIncome" class="text-xl md:text-2xl font-extrabold text-emerald-700 tabular-nums mt-1.5">₱0.00</p>
+                </div>
+                <div class="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-up text-rose-600"></i>
+                        <span>Total Expense</span>
+                    </p>
+                    <p id="analyticsTotalExpense" class="text-xl md:text-2xl font-extrabold text-rose-600 tabular-nums mt-1.5">₱0.00</p>
+                </div>
+                <div id="analyticsNetBalanceCard" class="bg-gradient-to-br from-[#0B6B4F] to-emerald-900 text-white p-4 md:p-5 rounded-2xl shadow-sm transition-colors">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[11px] uppercase tracking-wider font-semibold text-white/80 flex items-center gap-1.5">
+                            <i class="fa-solid fa-scale-balanced text-white/80"></i>
+                            <span>Net Balance</span>
+                        </p>
+                        <span id="analyticsNetStatusBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white"></span>
+                    </div>
+                    <div class="flex flex-wrap items-baseline gap-2 mt-1.5">
+                        <p id="analyticsNetBalance" class="text-xl md:text-2xl font-extrabold tabular-nums">₱0.00</p>
+                        <span id="analyticsOverspentBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white tabular-nums"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Type Statistics Summary Grid -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                    <p id="analyticsStatTotalLabel" class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Expense Total</p>
+                    <p id="analyticsStatTotal" class="text-base md:text-lg font-extrabold text-slate-800 tabular-nums mt-1">₱0.00</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Daily Average</p>
+                    <p id="analyticsStatDailyAvg" class="text-base md:text-lg font-extrabold text-slate-800 tabular-nums mt-1">₱0.00</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 min-w-0">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Highest Category</p>
+                    <p id="analyticsStatTopCategory" class="text-sm md:text-base font-extrabold text-slate-800 truncate mt-1">—</p>
+                    <p id="analyticsStatTopCategoryAmt" class="text-[11px] text-slate-400 font-semibold tabular-nums mt-0.5"></p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 min-w-0">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Highest Day</p>
+                    <p id="analyticsStatTopDay" class="text-sm md:text-base font-extrabold text-slate-800 truncate mt-1">—</p>
+                    <p id="analyticsStatTopDayAmt" class="text-[11px] text-slate-400 font-semibold tabular-nums mt-0.5"></p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 col-span-2 lg:col-span-1">
+                    <p class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Transactions</p>
+                    <p id="analyticsStatCount" class="text-base md:text-lg font-extrabold text-slate-800 tabular-nums mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- Dual Charts Grid: Per Category (Horizontal Bar + Legend) & Per Day (Daily SVG Bar) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 id="analyticsCatChartTitle" class="font-bold text-slate-800 text-base">Expense by Category</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Category totals and share for the selected month</p>
+                        </div>
+                        <span id="analyticsCatChartBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-600">Expense</span>
+                    </div>
+                    <div id="analyticsCategoryChart"></div>
+                </div>
+
+                <div class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 id="analyticsDailyChartTitle" class="font-bold text-slate-800 text-base">Daily Expense Trend</h3>
+                            <p id="analyticsDailyChartSubtitle" class="text-xs text-slate-400 mt-0.5">Hover any day bar to inspect exact totals</p>
+                        </div>
+                        <span id="analyticsDailyHoverReadout" class="text-xs font-bold text-slate-500 tabular-nums"></span>
+                    </div>
+                    <div id="analyticsDailyChart"></div>
+                </div>
+            </div>
+
+            <!-- BudgetWise AI Financial Analyzer (Reset moved to Profile -> Settings) -->
+            <div class="bg-gradient-to-br from-slate-900 to-emerald-950 text-white p-6 rounded-2xl shadow-lg">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center space-x-3 mb-4">
+                            <div class="bg-emerald-500 text-slate-950 p-2.5 rounded-xl font-bold text-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-base">BudgetWise AI Financial Analyzer</h3>
+                                <p class="text-xs text-emerald-300">Automated Income, Expense &amp; Monthly Trend Analysis</p>
+                            </div>
+                        </div>
+                        <div id="aiResponseBox" class="bg-slate-800/80 p-4 rounded-xl text-xs md:text-sm text-slate-200 min-h-[90px] flex items-center justify-center text-left leading-relaxed">
+                            <span class="italic text-center text-slate-400">Click Analyze My Finances to inspect your income vs. expenses, peak spending month, and category limits.</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-3 lg:w-64 flex-shrink-0">
+                        <button type="button" onclick="askGeminiAdvisor()" id="aiButton" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs md:text-sm transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>Analyze My Finances</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: PROFILE & SETTINGS (ALL 7 SETTINGS OPTIONS) -->
+        <section id="tab-profile" class="tab-content hidden space-y-5 max-w-4xl mx-auto">
+            <!-- Profile Summary Header Card -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center sm:items-center gap-4">
+                <div id="profileHeaderAvatar" class="w-20 h-20 rounded-full bg-gradient-to-br from-[#0B6B4F] to-emerald-800 text-white font-extrabold text-2xl flex items-center justify-center overflow-hidden flex-shrink-0 ring-4 ring-emerald-50">
+                    SU
+                </div>
+                <div class="text-center sm:text-left min-w-0 flex-1">
+                    <h3 id="profileDisplayNickname" class="text-lg sm:text-xl font-extrabold text-slate-800 truncate">Student User</h3>
+                    <p id="profileDisplayEmail" class="text-xs sm:text-sm text-slate-500 truncate mt-0.5">student@school.edu</p>
+                    <div class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-[#0B6B4F] border border-emerald-200">
+                        <i class="fa-solid fa-user-tag text-[10px]"></i>
+                        <span id="profileDisplayGender">Prefer not to say</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- 1. My Profile -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-50 text-[#0B6B4F] flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-id-card text-sm"></i>
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">My Profile</h4>
+                            <p class="text-xs text-slate-400">Update avatar, nickname, email, and gender</p>
+                        </div>
+                    </div>
+                    <form id="myProfileForm" onsubmit="handleSaveProfile(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Profile Picture</label>
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <label for="profileAvatarInput" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#0B6B4F] border border-emerald-200 text-xs font-bold transition">
+                                    <i class="fa-solid fa-camera"></i>
+                                    <span>Upload Photo</span>
+                                </label>
+                                <input type="file" id="profileAvatarInput" accept="image/*" onchange="handleAvatarUpload(event)" class="hidden">
+                                <button type="button" id="removeAvatarBtn" onclick="removeProfileAvatar()" class="hidden px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-500 hover:text-rose-600 hover:border-rose-200 transition">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="profileNicknameInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Nickname</label>
+                            <input type="text" id="profileNicknameInput" maxlength="60" required placeholder="e.g., Juan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label for="profileEmailInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Email Address</label>
+                            <input type="email" id="profileEmailInput" required placeholder="student@school.edu.ph" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label for="profileGenderSelect" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Gender</label>
+                            <select id="profileGenderSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 bg-white text-sm">
+                                <option value="prefer_not_to_say">Prefer not to say</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="non_binary">Non-binary</option>
+                            </select>
+                        </div>
+                        <p id="profileSaveMsg" class="text-xs font-semibold hidden"></p>
+                        <button type="submit" id="saveProfileBtn" class="w-full bg-[#0B6B4F] hover:bg-emerald-900 text-white py-2.5 rounded-xl font-bold text-sm shadow-sm transition">
+                            Save Profile
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 2. Change Password -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">Change Password</h4>
+                            <p class="text-xs text-slate-400">Requires your current password to update</p>
+                        </div>
+                    </div>
+                    <form id="changePasswordForm" onsubmit="handleChangePassword(event)" class="space-y-3.5">
+                        <div>
+                            <label for="pwdCurrentInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Current Password</label>
+                            <input type="password" id="pwdCurrentInput" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label for="pwdNewInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">New Password</label>
+                            <input type="password" id="pwdNewInput" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <div>
+                            <label for="pwdConfirmInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Confirm New Password</label>
+                            <input type="password" id="pwdConfirmInput" required minlength="6" autocomplete="new-password" placeholder="Re-enter new password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                        </div>
+                        <p id="passwordChangeMsg" class="text-xs font-semibold hidden"></p>
+                        <button type="submit" id="changePasswordBtn" class="w-full bg-[#0B6B4F] hover:bg-emerald-900 text-white py-2.5 rounded-xl font-bold text-sm shadow-sm transition">
+                            Update Password
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 3. Theme & 4. Font Size -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-palette text-sm"></i>
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">Appearance</h4>
+                            <p class="text-xs text-slate-400">Theme and text scale apply immediately app-wide</p>
+                        </div>
+                    </div>
+
+                    <!-- 3. Theme Toggle -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Theme</label>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl" role="group" aria-label="Theme selection">
+                            <button type="button" id="themeLightBtn" onclick="setThemePreference('light')" class="py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-[#0B6B4F] transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-sun"></i>
+                                <span>Light</span>
+                            </button>
+                            <button type="button" id="themeDarkBtn" onclick="setThemePreference('dark')" class="py-2 text-xs font-bold rounded-lg text-slate-500 transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-moon"></i>
+                                <span>Dark</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. Font Size (4 Levels) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Font Size</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Font size selection">
+                            <button type="button" id="fontBtn-small" onclick="setFontSizePreference('small')" class="font-size-btn py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition">Small</button>
+                            <button type="button" id="fontBtn-medium" onclick="setFontSizePreference('medium')" class="font-size-btn py-2 px-2 rounded-xl border border-emerald-600 bg-emerald-50 text-xs font-bold text-[#0B6B4F] transition">Medium</button>
+                            <button type="button" id="fontBtn-large" onclick="setFontSizePreference('large')" class="font-size-btn py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition">Large</button>
+                            <button type="button" id="fontBtn-xl" onclick="setFontSizePreference('xl')" class="font-size-btn py-2 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 transition">Extra Large</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Homepage Settings -->
+                <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-house-chimney text-sm"></i>
+                        </span>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">Homepage Settings</h4>
+                            <p class="text-xs text-slate-400">Customize how your Home balance is displayed</p>
+                        </div>
+                    </div>
+
+                    <!-- Show / Hide Balance -->
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-800">Show Balance</p>
+                            <p class="text-xs text-slate-400">Mask or reveal balance figures on Home</p>
+                        </div>
+                        <button type="button" id="settingShowBalanceToggle" role="switch" aria-checked="true" onclick="toggleShowBalanceSetting()" class="bw-switch is-on">
+                            <span class="bw-switch-knob"></span>
+                        </button>
+                    </div>
+
+                    <!-- Balance Display Mode -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Balance Display Mode</label>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl" role="group" aria-label="Balance display mode">
+                            <button type="button" id="balanceModeMonthlyBtn" onclick="setBalanceModePreference('monthly')" class="py-2 text-xs font-bold rounded-lg text-slate-500 transition">
+                                Monthly
+                            </button>
+                            <button type="button" id="balanceModeTotalBtn" onclick="setBalanceModePreference('total')" class="py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-[#0B6B4F] transition">
+                                Total (All Time)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Reset All My Account Data & 7. Sign Out -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h4 class="font-bold text-slate-800 text-sm sm:text-base mb-4">Account Actions</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" id="profileResetDataBtn" onclick="openResetDataModal()" class="w-full py-3 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Reset All My Account Data</span>
+                    </button>
+                    <button type="button" id="profileSignOutBtn" onclick="openSignOutModal()" class="w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- =========================================================================
+     RESET ACCOUNT DATA CONFIRMATION MODAL (PHASE 1)
+     ========================================================================= -->
+<div id="resetDataModal" role="dialog" aria-modal="true" aria-labelledby="resetDataTitle" onclick="if (event.target === this) closeResetDataModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6">
+        <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 id="resetDataTitle" class="font-bold text-slate-800 text-base">Reset all account data?</h3>
+                <p class="text-sm text-slate-500 mt-1 leading-relaxed">This will permanently delete all your transactions and monthly budget plans. <strong>This action cannot be undone.</strong></p>
+            </div>
+        </div>
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+            <button type="button" id="resetDataCancelBtn" onclick="closeResetDataModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                Cancel
+            </button>
+            <button type="button" id="resetDataConfirmBtn" onclick="confirmResetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+                Reset
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     OVER-LIMIT EXPENSE CONFIRMATION MODAL (PHASE 4)
+     ========================================================================= -->
+<div id="limitExceedModal" role="dialog" aria-modal="true" aria-labelledby="limitExceedTitle" onclick="if (event.target === this) closeLimitExceedModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6">
+        <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 id="limitExceedTitle" class="font-bold text-slate-800 text-base">Category Limit Warning</h3>
+                <p id="limitExceedMessage" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+            </div>
+        </div>
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+            <button type="button" id="limitExceedEditBtn" onclick="closeLimitExceedModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                Edit Entry
+            </button>
+            <button type="button" id="limitExceedContinueBtn" onclick="confirmOverLimitTransaction()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+                Continue
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     POST-TRANSACTION PLANNER IMPACT SUMMARY SHEET / MODAL (PHASE 6)
+     ========================================================================= -->
+<div id="txImpactModal" role="dialog" aria-modal="true" aria-labelledby="txImpactTitle" onclick="if (event.target === this) closeImpactModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-panel bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88vh] flex flex-col">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-shrink-0">
+            <div class="min-w-0">
+                <h3 id="txImpactTitle" class="font-bold text-slate-800 text-base truncate">Transaction Saved — Planner Impact</h3>
+                <p id="txImpactSubtitle" class="text-xs text-slate-400 mt-0.5 truncate"></p>
+            </div>
+            <button type="button" onclick="closeImpactModal()" aria-label="Close impact summary" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition flex-shrink-0">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="txImpactBody" class="p-5 sm:p-6 overflow-y-auto space-y-4"></div>
+
+        <div class="px-5 sm:px-6 py-4 border-t border-slate-100 flex items-center justify-end gap-2.5 flex-shrink-0">
+            <button type="button" id="txImpactViewPlannerBtn" onclick="viewPlannerFromImpact()" class="px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[#0B6B4F] font-bold text-sm transition inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-sliders text-xs"></i>
+                <span>View Planner</span>
+            </button>
+            <button type="button" id="txImpactDoneBtn" onclick="closeImpactModal()" class="px-5 py-2.5 rounded-xl bg-[#0B6B4F] hover:bg-emerald-900 text-white font-bold text-sm shadow-sm transition">
+                Done
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     ADD / EDIT CUSTOM CATEGORY MODAL
+     ========================================================================= -->
+<div id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle" onclick="if (event.target === this) closeCategoryModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="modal-panel bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+            <h3 id="categoryModalTitle" class="font-bold text-slate-800 text-base">New Category</h3>
+            <button type="button" onclick="closeCategoryModal()" aria-label="Close category modal" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="categoryForm" onsubmit="handleCategoryFormSubmit(event)" class="p-6 space-y-4 overflow-y-auto">
+            <input type="hidden" id="catEditId">
+
+            <!-- Category Type Switcher -->
+            <div id="catTypeToggleWrap" class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                <button type="button" id="catTypeExpenseBtn" onclick="setCategoryModalType('EXPENSE')" class="py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-[#0B6B4F] transition">Expense</button>
+                <button type="button" id="catTypeIncomeBtn" onclick="setCategoryModalType('INCOME')" class="py-2 text-xs font-bold rounded-lg text-slate-500 transition">Income</button>
+            </div>
+
+            <!-- Live Preview -->
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div id="catPreviewBadge" class="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style="background-color: rgba(13, 148, 136, 0.14); color: #0d9488;">
+                    <i id="catPreviewIcon" class="fa-solid fa-tag text-base"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p id="catPreviewName" class="text-sm font-bold text-slate-800 truncate">Category Preview</p>
+                    <p id="catPreviewType" class="text-[11px] text-slate-400 font-medium">Expense Category</p>
+                </div>
+            </div>
+
+            <!-- Category Name -->
+            <div>
+                <label for="catNameInput" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Category Name</label>
+                <input type="text" id="catNameInput" maxlength="60" required oninput="updateCategoryPreview()" placeholder="e.g., Coffee, Freelance, Rent" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+                <p id="catFormError" class="text-xs text-rose-600 font-semibold mt-1.5 hidden"></p>
+            </div>
+
+            <!-- Color Picker -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Color</label>
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 cursor-pointer">
+                        <span>Custom</span>
+                        <input type="color" id="catCustomColorInput" value="#0d9488" oninput="selectCategoryColor(this.value)" class="w-6 h-6 rounded cursor-pointer border border-slate-200 p-0 bg-transparent">
+                    </label>
+                </div>
+                <div id="catColorSwatches" class="grid grid-cols-7 gap-2"></div>
+            </div>
+
+            <!-- Icon Picker -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5">Icon</label>
+                <div id="catIconGrid" class="grid grid-cols-6 gap-2"></div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                    Cancel
+                </button>
+                <button type="submit" id="catSaveBtn" class="flex-1 bg-[#0B6B4F] hover:bg-emerald-900 text-white py-2.5 px-4 rounded-xl font-bold text-sm shadow transition">
+                    Save Category
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================================
+     DELETE CATEGORY CONFIRMATION MODAL
+     ========================================================================= -->
+<div id="deleteCategoryModal" role="dialog" aria-modal="true" aria-labelledby="deleteCategoryTitle" onclick="if (event.target === this) closeDeleteCategoryModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6">
+        <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-trash-can text-base"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 id="deleteCategoryTitle" class="font-bold text-slate-800 text-base">Delete category?</h3>
+                <p id="deleteCategoryMessage" class="text-sm text-slate-500 mt-1 leading-relaxed"></p>
+            </div>
+        </div>
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+            <button type="button" onclick="closeDeleteCategoryModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                Cancel
+            </button>
+            <button type="button" id="confirmDeleteCategoryBtn" onclick="confirmDeleteCategory()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+                Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     SIGN-OUT CONFIRMATION DIALOG
+     ========================================================================= -->
+<div id="signOutModal" role="dialog" aria-modal="true" aria-labelledby="signOutModalTitle" onclick="if (event.target === this) closeSignOutModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6">
+        <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-right-from-bracket text-base"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 id="signOutModalTitle" class="font-bold text-slate-800 text-base">Sign out?</h3>
+                <p class="text-sm text-slate-500 mt-1">Are you sure you want to sign out?</p>
+            </div>
+        </div>
+        <div class="mt-6 flex items-center justify-end gap-2.5">
+            <button type="button" id="signOutCancelBtn" onclick="closeSignOutModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+                Cancel
+            </button>
+            <button type="button" id="signOutConfirmBtn" onclick="confirmSignOut()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+                Sign Out
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================================
+     EDIT / DELETE TRANSACTION MODAL
+     ========================================================================= -->
+<div id="txEditModal" onclick="if (event.target === this) closeEditModal()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="modal-panel bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-base">Edit Transaction</h3>
+            <button type="button" onclick="closeEditModal()" aria-label="Close modal" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="editTransactionForm" onsubmit="handleEditTransactionSubmit(event)" class="p-6 space-y-4">
+            <input type="hidden" id="editTxId">
+
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+                <button type="button" id="editTypeExpenseBtn" onclick="setEditTransactionType('EXPENSE')" class="py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-emerald-800 transition">Expense</button>
+                <button type="button" id="editTypeIncomeBtn" onclick="setEditTransactionType('INCOME')" class="py-2 text-xs font-bold rounded-lg text-slate-500 transition">Income</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="editTxAmount" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Amount (₱)</label>
+                    <input type="number" step="0.01" min="0.01" id="editTxAmount" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 font-bold text-base">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="editTxCategory" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Category</label>
+                        <button type="button" onclick="openCategoryModal(editTxType, 'edit')" class="text-[11px] font-bold text-[#0B6B4F] hover:text-emerald-800 inline-flex items-center gap-1 transition">
+                            <i class="fa-solid fa-plus text-[9px]"></i>
+                            <span>New</span>
+                        </button>
+                    </div>
+                    <select id="editTxCategory" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 bg-white text-sm"></select>
+                </div>
+            </div>
+
+            <div>
+                <label for="editTxDate" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Date</label>
+                <input type="date" id="editTxDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+            </div>
+
+            <div>
+                <label for="editTxDesc" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Description / Notes</label>
+                <input type="text" id="editTxDesc" placeholder="Optional note..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 text-sm">
+            </div>
+
+            <div class="pt-2 flex items-center justify-between gap-3">
+                <button type="button" id="editTxDeleteBtn" onclick="handleDeleteFromModal()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-4 py-2.5 rounded-xl font-semibold text-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                    <span>Delete</span>
+                </button>
+                <button type="submit" id="editTxSaveBtn" class="flex-1 bg-[#0B6B4F] hover:bg-emerald-900 text-white py-2.5 px-4 rounded-xl font-bold text-sm shadow transition">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+</body>
+</html>
